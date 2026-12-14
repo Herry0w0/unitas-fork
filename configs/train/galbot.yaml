@@ -1,0 +1,28 @@
+# Galbot G1 real-robot fine-tuning configuration for UNITAS.
+#
+# Notes:
+# - HDF5 episodes exported by `mcap-processor/export_unitas.py` store 30 Hz frames.
+#   Setting `fps: 15` here instructs `GalbotEpisodeDataset` to stride by 2 frames per step
+#   (matching UNITAS real-robot pretraining: 15 Hz, horizon=20 -> 1.33 s) while keeping all
+#   30 Hz frames as valid clip anchors.
+# - `world_size * num_workers` must not exceed the number of training episodes
+#   (for 21 total episodes, split is 19 train / 1 val / 1 test, so keep world_size * num_workers <= 19).
+
+datasets:
+  - domain: galbot
+    root: data/galbot_grasp/manifest.json.gz
+    horizon: 20
+    fps: 15
+    scene_flow: false
+    scene_drop_rate: 0.99
+
+batch_size: 16
+num_workers: 2
+decoder_lr: 0.0001
+florence_lr: 0.00001
+warmup_steps: 500
+max_steps: 20000
+save_every: 2000
+eval_every: 2000
+strategy: ddp
+precision: bf16

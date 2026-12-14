@@ -7,13 +7,18 @@ READERS = {
     "libero": (".libero", "LiberoEpisodeDataset"),
     "robotwin": (".robotwin", "RobotWinEpisodeDataset"),
     "vlabench": (".vlabench", "VLABenchEpisodeDataset"),
+    "galbot": (".galbot", "GalbotEpisodeDataset"),
 }
 
 
 def open_reader(spec, *, mode, seed, num_gripper_tokens, load_cameras):
     module, name = READERS[spec.domain]
     reader = getattr(import_module(module, __package__), name)
-    frame = {"robotwin_coordinate_frame": "bimanual_midpoint"} if spec.domain == "robotwin" else {}
+    extra = {}
+    if spec.domain == "robotwin":
+        extra["robotwin_coordinate_frame"] = "bimanual_midpoint"
+    elif spec.domain == "galbot":
+        extra["target_fps"] = spec.fps
     return reader(
         spec.root,
         horizon=spec.horizon,
@@ -26,5 +31,5 @@ def open_reader(spec, *, mode, seed, num_gripper_tokens, load_cameras):
         enable_scene_flow=spec.scene_flow,
         load_cameras=load_cameras,
         center=False,
-        **frame,
+        **extra,
     )

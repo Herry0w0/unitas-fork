@@ -17,6 +17,7 @@ from .encoders.florence import Florence2VLMEncoder, image_hw_to_world_points, re
 _DOMAIN_EMBODIMENT_ROLES = {
     "libero": "a single-arm Franka Panda robot",
     "vlabench": "a single-arm Franka Panda robot",
+    "galbot": "a dual-arm Galbot G1 robot",
 }
 _ROBOTWIN_EMBODIMENT_ROLES = {
     "aloha": "a dual-arm ALOHA robot",
@@ -81,6 +82,8 @@ def _canonical_embodiment_roles(batch: dict, batch_size: int) -> list[str | None
             roles.append(_DOMAIN_EMBODIMENT_ROLES["libero"])
         elif domain.startswith("vlabench"):
             roles.append(_DOMAIN_EMBODIMENT_ROLES["vlabench"])
+        elif domain.startswith("galbot"):
+            roles.append(_DOMAIN_EMBODIMENT_ROLES["galbot"])
         else:
             roles.append(None)
     return roles
