@@ -51,9 +51,10 @@ class DecoderConfig:
 
 
 def temporal_spec_for_domain(args, domain: str) -> dict:
-    """Resolve the saved temporal contract for one released simulation domain."""
+    """Resolve the saved temporal contract for one released or custom domain."""
     prefix = next(
-        (name for name in ("robotwin", "libero", "vlabench") if str(domain).startswith(name)), None
+        (name for name in ("robotwin", "libero", "vlabench", "galbot") if str(domain).startswith(name)),
+        None,
     )
     fields = {
         "prediction_horizon": (int, 10),
@@ -62,12 +63,21 @@ def temporal_spec_for_domain(args, domain: str) -> dict:
         "scene_flow_horizon": (int, 1),
         "scene_flow_fps": (float, 0.7),
     }
-    vlabench_defaults = {
-        "prediction_horizon": 15,
-        "history_horizon": 15,
-        "gripper_flow_fps": 10.0,
-        "scene_flow_horizon": 15,
-        "scene_flow_fps": 10.0,
+    domain_defaults = {
+        "vlabench": {
+            "prediction_horizon": 15,
+            "history_horizon": 15,
+            "gripper_flow_fps": 10.0,
+            "scene_flow_horizon": 15,
+            "scene_flow_fps": 10.0,
+        },
+        "galbot": {
+            "prediction_horizon": 20,
+            "history_horizon": 20,
+            "gripper_flow_fps": 15.0,
+            "scene_flow_horizon": 20,
+            "scene_flow_fps": 15.0,
+        },
     }
     result = {}
     for name, (convert, fallback) in fields.items():
@@ -76,8 +86,8 @@ def temporal_spec_for_domain(args, domain: str) -> dict:
             override = getattr(args, f"{prefix}_action_flow_{name}", None)
             if override is not None:
                 value = override
-            elif prefix == "vlabench":
-                value = vlabench_defaults[name]
+            elif prefix in domain_defaults:
+                value = domain_defaults[prefix][name]
         result[name] = convert(value)
         if not math.isfinite(result[name]) or result[name] <= 0:
             raise ValueError(f"{domain} {name} must be positive, got {result[name]}")

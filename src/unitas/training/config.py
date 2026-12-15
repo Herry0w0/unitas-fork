@@ -21,6 +21,7 @@ class DatasetConfig:
     weight: float = 1.0
     scene_flow: bool = False
     scene_drop_rate: float = 0.99
+    depth_drop_rate: float = 0.0
     grid_size: float = 0.005
     max_scene_points: int = 12000
 
@@ -31,6 +32,8 @@ class DatasetConfig:
             raise ValueError("Datasets require a root and positive horizon/fps")
         if not math.isfinite(self.weight) or self.weight <= 0 or not 0 <= self.scene_drop_rate < 1:
             raise ValueError("Invalid dataset weight or scene_drop_rate")
+        if not math.isfinite(self.depth_drop_rate) or not 0 <= self.depth_drop_rate <= 1:
+            raise ValueError("depth_drop_rate must be in [0, 1]")
         if self.max_scene_points <= 0 or not math.isfinite(self.grid_size) or self.grid_size <= 0:
             raise ValueError("max_scene_points and grid_size must be positive")
 
@@ -86,6 +89,7 @@ class TrainConfig:
     eval_steps: int = 10
     split_version: int = 2
     split_seed: int = 160484
+    use_holdout_split: bool = True
     wandb: WandbConfig = field(default_factory=WandbConfig)
     strategy: str = "ddp"
     fsdp_sharding_strategy: str = "full_shard"

@@ -1,28 +1,35 @@
-# Galbot G1 real-robot fine-tuning configuration for UNITAS.
+# Galbot G1 real-robot fine-tuning configuration for UNITAS (2x RTX 6000D, ~10 epochs).
 #
 # Notes:
-# - HDF5 episodes exported by `mcap-processor/export_unitas.py` store 30 Hz frames.
-#   Setting `fps: 15` here instructs `GalbotEpisodeDataset` to stride by 2 frames per step
-#   (matching UNITAS real-robot pretraining: 15 Hz, horizon=20 -> 1.33 s) while keeping all
-#   30 Hz frames as valid clip anchors.
-# - `world_size * num_workers` must not exceed the number of training episodes
-#   (for 21 total episodes, split is 19 train / 1 val / 1 test, so keep world_size * num_workers <= 19).
+# - HDF5 episodes store 30 Hz frames; `fps: 15` strides by 2 frames/step (`horizon: 20` -> 1.33 s)
+#   while keeping all 7,663 frames across 21 episodes as valid clip anchors.
+# - `use_holdout_split: false` + `eval_every: 0` trains on all 21 episodes with no val/test holdout.
+# - `depth_drop_rate: 0.5` randomly drops depth during training (keeping real far depths untruncated
+#   when retained) so the fine-tuned policy works reliably in official depth-free inference mode.
+# - 2 GPUs x batch_size 16 x gradient_accumulation 2 = global batch 64 -> 1,200 steps ~= 10.0 epochs.
+# - 2 GPUs x num_workers 2 = 4 data consumers <= 21 episodes (5/5/5/6 episodes per worker).
 
 datasets:
   - domain: galbot
-    root: data/galbot_grasp/manifest.json.gz
+    root: /mnt/data3/jiangxirui/datasets/processed/grasp_unitas/manifest.json.gz
     horizon: 20
     fps: 15
     scene_flow: false
     scene_drop_rate: 0.99
+    depth_drop_rate: 0.5
 
+use_holdout_split: false
 batch_size: 16
+gradient_accumulation: 2
 num_workers: 2
-decoder_lr: 0.0001
-florence_lr: 0.00001
-warmup_steps: 500
-max_steps: 20000
-save_every: 2000
-eval_every: 2000
+decoder_lr: 0.00005
+florence_lr: 0.000005
+warmup_steps: 100
+max_steps: 1200
+save_every: 300
+log_every: 10
+eval_every: 0
 strategy: ddp
 precision: bf16
+wandb:
+  mode: disabled

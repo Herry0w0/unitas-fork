@@ -51,6 +51,7 @@ namespaces = false
   "robotwin_embodiments/aloha-agilex/*.json",
   "robotwin_embodiments/aloha-agilex/urdf/*.urdf",
   "vlabench_embodiments/franka_panda/*.json",
+  "galbot_one_golf/*.json",
 ]
 
 [tool.ruff]

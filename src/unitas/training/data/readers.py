@@ -19,6 +19,7 @@ def open_reader(spec, *, mode, seed, num_gripper_tokens, load_cameras):
         extra["robotwin_coordinate_frame"] = "bimanual_midpoint"
     elif spec.domain == "galbot":
         extra["target_fps"] = spec.fps
+        extra["depth_drop_rate"] = getattr(spec, "depth_drop_rate", 0.0)
     return reader(
         spec.root,
         horizon=spec.horizon,

@@ -118,7 +118,11 @@ class EpisodeStream(IterableDataset):
             for spec in config.datasets
         ]
         splits, self.fingerprint = split_episodes(
-            config.datasets, self.datasets, config.split_seed, config.split_version
+            config.datasets,
+            self.datasets,
+            config.split_seed,
+            config.split_version,
+            use_holdout_split=getattr(config, "use_holdout_split", True),
         )
         self.episodes = splits[split]
         self.counts = {

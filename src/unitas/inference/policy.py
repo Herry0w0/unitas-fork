@@ -23,6 +23,7 @@ class Policy:
         steps=10,
         execute_steps=0,
         seed=160484,
+        drop_depth: bool | None = None,
     ):
         self.model, self.args, self.device = (model, args, device)
         self.domain, self.steps, self.seed = (domain, steps, seed)
@@ -38,7 +39,11 @@ class Policy:
         from unitas.inference.adapters import create_observation_builder
 
         self.builder = create_observation_builder(
-            domain, args, num_gripper_tokens=int(model.config.num_gripper_tokens), seed=seed
+            domain,
+            args,
+            num_gripper_tokens=int(model.config.num_gripper_tokens),
+            seed=seed,
+            drop_depth=drop_depth,
         )
         if domain == "libero":
             from unitas.inference.adapters.libero import LiberoEEFActionConverter
@@ -54,6 +59,10 @@ class Policy:
                 max_rotation_step_deg=45.0,
                 gripper_binary_threshold=None,
             )
+        elif domain == "galbot":
+            from unitas.inference.adapters.galbot import GalbotActionConverter
+
+            self.converter = GalbotActionConverter()
         else:
             self.converter = None
         if domain != "vlabench" and steps != int(model.config.mot_num_denoise_steps):
@@ -164,6 +173,13 @@ class Policy:
             )
             if not self.converter.last_calibration_report["passed"]:
                 raise ValueError("RoboTwin TCP-to-planner calibration failed.")
+        elif self.domain == "galbot":
+            actions = self.converter.trajectory_to_actions(
+                poses,
+                opening,
+                base_link_from_model=batch["__base_link_from_model__"][0].cpu().numpy(),
+                chunk_size=self.execute_steps,
+            )
         else:
             from unitas.inference.adapters.vlabench import vlabench_predictions_to_actions
 

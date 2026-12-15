@@ -79,11 +79,16 @@ def main():
     parser.add_argument("--steps", type=int, default=10)
     parser.add_argument("--execute-steps", type=int)
     parser.add_argument("--seed", type=int, default=160484)
+    parser.add_argument(
+        "--use-depth",
+        action="store_true",
+        help="Use client-supplied metric depth for Galbot inference instead of official depth-free mode",
+    )
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
     if args.execute_steps is None:
-        args.execute_steps = {"libero": 10, "vlabench": 5, "robotwin": 0}[args.domain]
+        args.execute_steps = {"libero": 10, "vlabench": 5, "robotwin": 0, "galbot": 0}[args.domain]
     if args.steps < 1:
         parser.error("--steps must be positive")
     if not 0 <= args.seed < 2**32:
@@ -104,6 +109,7 @@ def main():
         inference_kind=args.domain,
         seed=args.seed,
     )
+    drop_depth = (not args.use_depth) if args.domain == "galbot" else None
     policy = Policy(
         model,
         saved_args,
@@ -112,6 +118,7 @@ def main():
         steps=args.steps,
         execute_steps=args.execute_steps,
         seed=args.seed,
+        drop_depth=drop_depth,
     )
     policy.protocol = {
         "checkpoint": args.checkpoint.name,
@@ -129,6 +136,13 @@ def main():
     }
     if args.domain == "robotwin":
         policy.protocol["action_limits"] = {"translation_m": 0.08, "rotation_deg": 45.0}
+    elif args.domain == "galbot":
+        policy.protocol["depth_mode"] = "metric_depth" if args.use_depth else "depth_free"
+        policy.protocol["action_format"] = (
+            "base_link_mount_link_xyzw_and_gripper_width_m_16d_passthrough"
+        )
+        policy.protocol["gripper_unit"] = "meters"
+        policy.protocol["gripper_range_m"] = [0.0, 0.1]
     uvicorn.run(create_app(policy, args.domain), host=args.host, port=args.port)
 
 

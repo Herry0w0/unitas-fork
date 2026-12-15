@@ -15,8 +15,8 @@ def episode_path(record, root):
     return os.path.relpath(Path(record.path).expanduser(), directory)
 
 
-def split_episodes(sources, datasets, seed, version=2):
-    """Return source-local episode indices for a 98:1:1 split per domain."""
+def split_episodes(sources, datasets, seed, version=2, *, use_holdout_split: bool = True):
+    """Return source-local episode indices for a 98:1:1 split per domain (or all-train when disabled)."""
     splits = {name: [[] for _ in datasets] for name in ("train", "val", "test")}
     by_domain = defaultdict(list)
     seen = set()
@@ -41,8 +41,8 @@ def split_episodes(sources, datasets, seed, version=2):
         records.sort()
         count = len(records)
         # For a small development dataset, reserve at least one episode per holdout
-        # whenever all three splits can be populated.
-        holdout = max(1, (count + 50) // 100) if count >= 3 else 0
+        # whenever all three splits can be populated, unless holdout splitting is disabled.
+        holdout = (max(1, (count + 50) // 100) if count >= 3 else 0) if use_holdout_split else 0
         for index, (_, source, episode, identity) in enumerate(records):
             name = "val" if index < holdout else "test" if index < 2 * holdout else "train"
             splits[name][source].append(episode)

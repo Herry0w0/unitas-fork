@@ -155,5 +155,9 @@ def validate_checkpoint_args(args, domain: str) -> None:
                 "bimanual_midpoint",
             }:
                 raise ValueError("Unsupported RoboTwin coordinate frame")
+        elif name == "galbot":
+            from unitas.inference.adapters.galbot import validate_galbot_checkpoint_args
+
+            validate_galbot_checkpoint_args(args)
         else:
             raise ValueError(f"Unsupported inference domain: {name}")

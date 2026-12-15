@@ -208,11 +208,14 @@ class GalbotEpisodeDataset(Dataset):
         load_cameras: bool = True,
         center: bool = False,
         target_fps: float | None = None,
+        depth_drop_rate: float = 0.0,
     ) -> None:
         if horizon <= 0:
             raise ValueError("horizon must be positive")
         if mode not in {"train", "test"}:
             raise ValueError(f"mode must be 'train' or 'test', got {mode!r}")
+        if not 0.0 <= float(depth_drop_rate) <= 1.0:
+            raise ValueError(f"depth_drop_rate must be in [0, 1], got {depth_drop_rate}")
         if enable_scene_flow:
             raise ValueError(
                 "Real-robot galbot_episode_v1 episodes do not contain 3D object part_mask/part_pose "
@@ -231,6 +234,7 @@ class GalbotEpisodeDataset(Dataset):
         self.load_cameras = bool(load_cameras)
         self.center = bool(center)
         self.target_fps = float(target_fps) if target_fps is not None else None
+        self.depth_drop_rate = float(depth_drop_rate)
         self.records = discover_galbot_episodes(root, self.horizon)
         self.video_cache = EpisodeVideoCache()
         self.episode_store = EpisodeObjectStore()
@@ -404,6 +408,14 @@ class GalbotEpisodeDataset(Dataset):
 
         if "cam0" not in camera_payloads:
             raise KeyError(f"{record.path} is missing primary camera 'head_camera'")
+        drop_depth = (
+            self.mode == "train"
+            and self.depth_drop_rate > 0.0
+            and (self.depth_drop_rate >= 1.0 or random.random() < self.depth_drop_rate)
+        )
+        if drop_depth:
+            for payload in camera_payloads.values():
+                payload["initial_depth"] = np.zeros_like(payload["initial_depth"])
         ref_cam = camera_payloads["cam0"]
         for model_name, _ in CAMERA_LAYOUT:
             if model_name not in camera_payloads:
