@@ -27,6 +27,7 @@ train = ["h5py>=3.10", "av>=12", "opencv-python-headless>=4.8,<4.12", "wandb>=0.
 unitas-policy-server = "unitas.inference.server:main"
 unitas-libero-client = "evaluation.libero.client:main"
 unitas-robotwin-client = "evaluation.robotwin.client:main"
+unitas-galbot-client = "unitas.inference.galbot_client.cli:main"
 unitas-vlabench-client = "evaluation.vlabench.client:main"
 unitas-libero-plus-client = "evaluation.libero_plus.client:main"
 unitas-scene-flow = "unitas.scene_flow.inference:main"
